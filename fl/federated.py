@@ -5,7 +5,7 @@ from torch.utils.data import DataLoader
 from fl.model import initialize_model
 from fl.client import train_local_model
 from fl.server import fedavg_aggregate
-from fl.data import iid_partition
+from fl.data import iid_partition, non_iid_partition
 
 
 def evaluate_model(model, test_dataset, batch_size=32):
@@ -49,13 +49,24 @@ def run_federated_training(
     rounds=5,
     local_epochs=1,
     batch_size=32,
-    learning_rate=0.01
+    learning_rate=0.01,
+    partition_type="iid"
 ):
     """Run multi-round Federated Learning using FedAvg."""
 
     global_model = initialize_model()
 
-    clients = iid_partition(train_dataset, num_clients)
+    if partition_type == "iid":
+        clients = iid_partition(train_dataset, num_clients)
+
+    elif partition_type == "non_iid":
+        clients = non_iid_partition(train_dataset, num_clients)
+
+    else:
+        raise ValueError("partition_type must be 'iid' or 'non_iid'")
+
+    print(f"Data distribution: {partition_type.upper()}")
+    
     client_sizes = [len(clients[i]) for i in range(num_clients)]
 
     history = {

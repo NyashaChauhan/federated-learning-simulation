@@ -13,7 +13,8 @@ global_model, history = run_federated_training(
     rounds=5,
     local_epochs=1,
     batch_size=32,
-    learning_rate=0.01
+    learning_rate=0.01,
+    partition_type="non_iid"
 )
 
 # Display training history
@@ -27,5 +28,5 @@ for i in range(len(history["round"])):
         f"Test Loss: {history['test_loss'][i]:.4f} | "
         f"Test Accuracy: {history['test_accuracy'][i]:.2f}%"
     )
-    
+
 print("\nFederated learning simulation successful!")
