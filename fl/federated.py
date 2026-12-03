@@ -50,7 +50,8 @@ def run_federated_training(
     local_epochs=1,
     batch_size=32,
     learning_rate=0.01,
-    partition_type="iid"
+    partition_type="iid",
+    progress_callback=None
 ):
     """Run multi-round Federated Learning using FedAvg."""
 
@@ -87,10 +88,23 @@ def run_federated_training(
 
         print(f"\nRound {round_num}/{rounds}")
 
+        if progress_callback is not None:
+            progress_callback({
+                "event": "round_started",
+                "round": round_num
+            })
+
         for client_id in range(num_clients):
 
             client_model = initialize_model()
             client_model.load_state_dict(global_model.state_dict())
+
+            if progress_callback is not None:
+                progress_callback({
+                    "event": "client_started",
+                    "round": round_num,
+                    "client": client_id
+                })
 
             result = train_local_model(
                 client_model,
@@ -106,6 +120,14 @@ def run_federated_training(
             }
 
             client_weights.append(weights)
+            if progress_callback is not None:
+                progress_callback({
+                    "event": "client_completed",
+                    "round": round_num,
+                    "client": client_id,
+                    "loss": result["loss"],
+                    "accuracy": result["accuracy"]
+                })
 
             round_loss += result["loss"] * client_sizes[client_id]
             round_accuracy += result["accuracy"] * client_sizes[client_id]
@@ -140,6 +162,16 @@ def run_federated_training(
         history["accuracy"].append(average_accuracy)
         history["test_loss"].append(test_loss)
         history["test_accuracy"].append(test_accuracy)
+
+        if progress_callback is not None:
+            progress_callback({
+                "round": round_num,
+                "loss": average_loss,
+                "accuracy": average_accuracy,
+                "test_loss": test_loss,
+                "test_accuracy": test_accuracy,
+                "event": "round_completed"
+            })
 
         print(f"Global Training Loss: {average_loss:.4f}")
         print(f"Global Training Accuracy: {average_accuracy:.2f}%")
